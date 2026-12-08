@@ -1,5 +1,5 @@
 // Ohka — service worker : l'application fonctionne hors connexion.
-const CACHE = 'ohka-v5';
+const CACHE = 'ohka-v6';
 const SHELL = [
   './', 'index.html', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png',

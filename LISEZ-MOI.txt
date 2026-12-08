@@ -1,22 +1,16 @@
-OHKA — mise en ligne et installation
-====================================
+OHKA — installation et synchronisation
+======================================
 
-1. METTRE L'APPLICATION EN LIGNE (une seule fois)
-   - Créez un compte gratuit sur https://app.netlify.com
-   - Ouvrez https://app.netlify.com/drop et glissez-y le dossier "ohka" (décompressé).
-   - Netlify vous donne une adresse du type https://xxxx.netlify.app : c'est l'adresse d'Ohka.
-   (GitHub Pages ou Cloudflare Pages fonctionnent aussi.)
+Adresse de l'application : https://alindaessi.github.io/ohka/
 
-2. INSTALLER SUR CHAQUE APPAREIL
-   - Windows 11 : ouvrez l'adresse dans Edge ou Chrome, puis menu ⋯ > Applications > Installer Ohka.
-   - Android : ouvrez l'adresse dans Chrome, puis menu ⋮ > Ajouter à l'écran d'accueil > Installer.
-   Ohka apparaît alors comme une application et fonctionne même sans Internet.
+INSTALLER SUR CHAQUE APPAREIL
+- Windows 11 : ouvrez l'adresse dans Edge ou Chrome, puis cliquez sur "Installer" dans la barre d'adresse.
+- Android : ouvrez l'adresse dans Chrome, puis menu ⋮ > Ajouter à l'écran d'accueil > Installer.
 
-3. ACTIVER LA SYNCHRONISATION (Supabase)
-   - Créez un compte et un projet sur https://supabase.com
-   - Dans le projet : SQL Editor > New query, collez le contenu de "supabase.sql", cliquez sur Run.
-   - Dans Authentication > URL Configuration, mettez l'adresse Netlify dans "Site URL".
-   - Dans Project Settings > API, copiez "Project URL" et la clé publique (anon / publishable).
-   - Dans Ohka : Réglages > Synchronisation, collez ces deux informations, puis créez votre compte.
-   - Sur vos autres appareils : mêmes deux informations, puis "Se connecter" avec le même e-mail.
-   Ne partagez jamais la clé "service_role" : Ohka n'en a pas besoin.
+SYNCHRONISATION (Supabase)
+- Créez un projet sur https://supabase.com
+- SQL Editor > New query : collez le contenu de "supabase.sql", puis Run.
+- Authentication > URL Configuration : Site URL = https://alindaessi.github.io/ohka/
+- Authentication > Providers > Google : activez Google avec l'identifiant créé dans Google Cloud Console.
+- Project Settings > API : l'URL du projet et la clé publique vont dans "config.js".
+Ne partagez jamais la clé "service_role".
