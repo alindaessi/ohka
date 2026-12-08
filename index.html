@@ -253,10 +253,9 @@ th{background:var(--emL);color:var(--em2);font-weight:600;font-size:14px}
       <h2 data-t="s.langT"></h2>
       <label class="f"><span data-t="s.lang"></span><select id="sLang"><option value="auto" data-t="s.langAuto"></option><option value="fr">Français</option><option value="en">English</option></select></label>
     </div>
-    <div class="card">
+    <div class="card" id="sAcc">
       <h2 data-t="s.acc"></h2>
       <p class="muted small" style="margin-top:0" data-t="s.accTxt"></p>
-      <p class="muted small" id="sNoCfg" data-t="s.notCfg"></p>
       <div class="grid" id="sAuth" hidden>
         <button class="gbtn" id="sGoogle"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-t="s.google"></span></button>
         <details id="sMailBox">
@@ -273,14 +272,6 @@ th{background:var(--emL);color:var(--em2);font-weight:600;font-size:14px}
         <div class="row"><button class="btn pri" id="sNow" data-t="s.syncNow"></button><button class="btn" id="sOut" data-t="s.signOut"></button></div>
       </div>
       <div id="sMsg" style="margin-top:12px"></div>
-      <details id="sAdv" style="margin-top:14px">
-        <summary data-t="s.adv"></summary>
-        <div class="grid">
-          <label class="f"><span data-t="s.url"></span><input type="text" id="sUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
-          <label class="f"><span data-t="s.key"></span><input type="text" id="sKey" autocomplete="off"></label>
-          <div class="row"><button class="btn" id="sSaveCfg" data-t="s.saveCfg"></button></div>
-        </div>
-      </details>
     </div>
     <div class="card">
       <h2 data-t="s.hist"></h2>
@@ -482,7 +473,7 @@ function touch(o) { o.updated_at = Date.now(); o._dirty = true; }
 { const ex = S.counters.length === 1 && S.counters[0];
   if (ex && ex.label === 'Prière' && !ex.count && !S.csessions.some(x => x.counter_id === ex.id)) { ex.label = t('c.default'); ex.goal = 0; touch(ex); } }
 const CFG = window.OHKA_CONFIG || {};
-if (!S.settings.sbUrl && CFG.supabaseUrl) { S.settings.sbUrl = CFG.supabaseUrl; S.settings.sbKey = CFG.supabaseKey || ''; }
+S.settings.sbUrl = CFG.supabaseUrl || ''; S.settings.sbKey = CFG.supabaseKey || '';
 let saveWarned = false;
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -1022,10 +1013,8 @@ addEventListener('offline', () => setSync('sync.off'));
 function renderSettings() {
   $('#sLang').value = S.settings.lang || 'auto';
   $('#sRet').value = String(S.settings.retention);
-  $('#sUrl').value = S.settings.sbUrl || ''; $('#sKey').value = S.settings.sbKey || '';
-  $('#sNoCfg').hidden = !!sb;
+  $('#sAcc').hidden = !sb;
   $('#sAuth').hidden = !sb || !!user; $('#sUser').hidden = !sb || !user;
-  if (!sb) $('#sAdv').open = true;
   if (user) $('#sWho').innerHTML = esc(t('s.who', {e: ''})) + `<b>${esc(user.email)}</b>`;
 }
 $('#sLang').onchange = e => {
@@ -1034,13 +1023,6 @@ $('#sLang').onchange = e => {
   render();
 };
 $('#sRet').onchange = e => { S.settings.retention = +e.target.value; purge(); save(); toast(t('s.keepSaved')); };
-$('#sSaveCfg').onclick = () => {
-  const url = $('#sUrl').value.trim().replace(/\/+$/, ''), key = $('#sKey').value.trim();
-  if (url && !/^https:\/\/.+/.test(url)) { msg('m.https', true); return; }
-  S.settings.sbUrl = url; S.settings.sbKey = key; S.settings.pulls = {}; S.settings.syncedUser = null; persist(); initSb();
-  msg(sb ? 'm.cfgOk' : (url ? 'm.cfgBad' : 'm.cfgOff'), !sb && !!url);
-  renderSettings();
-};
 $('#sGoogle').onclick = async () => {
   if (!sb) return;
   msg('m.wait');
