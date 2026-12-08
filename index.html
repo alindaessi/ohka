@@ -556,7 +556,7 @@ async function cReset() {
 }
 function cForm(c) {
   modal(`<h3>${c ? 'Modifier le compteur' : 'Nouveau compteur'}</h3>
-    <label class="f">Libellé<input type="text" id="fL" maxlength="60" value="${esc(c ? c.label : '')}" placeholder="ex. Pompes, Pages lues, Verres d'eau"></label>
+    <label class="f">Libellé<input type="text" id="fL" maxlength="60" value="${esc(c ? c.label : '')}" placeholder="ex. Istighfar, Chapelet"></label>
     <label class="f">Objectif (0 = aucun)<input type="number" id="fG" min="0" step="1" inputmode="numeric" value="${c ? c.goal : 33}"></label>
     <div class="row">${c ? '<button class="btn danger" id="fDel" style="margin-right:auto">Supprimer</button>' : ''}<button class="btn" id="fCancel">Annuler</button><button class="btn pri" id="fOk">Enregistrer</button></div>`,
   (b, close) => {
