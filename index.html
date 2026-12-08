@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F6F5E">
+<title>Ohka</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+/* VOICE  : calme, recueilli, précis — un objet du quotidien bien fait.
+   IDEA   : un cadran d'horloge ivoire ; le temps et les nombres sont les héros.
+   PICTURE: le grand chiffre (heure, tour en cours, compte) occupe le centre de chaque écran.
+   COLOUR : ivoire, anthracite, émeraude profond, or doux pour les réussites.
+   TYPE   : Lora partout ; LAYOUT : une colonne centrée, navigation en bas sur téléphone. */
+@font-face{font-family:Lora;font-weight:400;font-display:swap;src:url(fonts/lora-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Lora;font-weight:500;font-display:swap;src:url(fonts/lora-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Lora;font-weight:600;font-display:swap;src:url(fonts/lora-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Lora;font-weight:700;font-display:swap;src:url(fonts/lora-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light;--bg:#FAF7F2;--card:#fff;--ink:#2B2B2B;--mut:#6B665F;--line:#E8E1D6;--em:#2F6F5E;--em2:#245A4C;--emL:#E4EFEB;--gold:#C8963E;--goldL:#F7EEDC;--red:#A4442F}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Lora,Georgia,"Times New Roman",serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-variant-numeric:tabular-nums lining-nums}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:max(10px,env(safe-area-inset-top)) max(4vw,16px) 10px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;color:var(--em);letter-spacing:.01em}
+.brand svg{width:30px;height:30px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{display:flex;align-items:center;gap:7px;padding:9px 12px;border-radius:10px;color:var(--mut);text-decoration:none;font-weight:500;min-height:44px}
+nav a svg{width:20px;height:20px;flex:none}
+nav a[aria-current=page]{background:var(--emL);color:var(--em2)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+#sync{font-size:13px;color:var(--mut);white-space:nowrap}
+@media (max-width:820px){
+  header{justify-content:space-between}
+  nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:4px 4px max(4px,env(safe-area-inset-bottom));z-index:6}
+  nav a{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;flex:1;justify-content:center}
+  main{padding-bottom:90px}
+  .keys{display:none}
+}
+</style>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#2F6F5E"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#FAF7F2" stroke-width="1.8"/><path d="M16 16V9" stroke="#FAF7F2" stroke-width="1.8" stroke-linecap="round"/><path d="M16 16l5 2.5" stroke="#C8963E" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="16" r="1.7" fill="#C8963E"/></svg>Ohka</div>
+  <span id="sync" class="num"></span>
+  <nav id="nav">
+    <a href="#horloge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horloge</a>
+    <a href="#chrono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M19 6l-1.5 1.5"/></svg>Chrono</a>
+    <a href="#compteurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Compteurs</a>
+    <a href="#historique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Historique</a>
+    <a href="#rapports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Rapports</a>
+    <a href="#reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Réglages</a>
+  </nav>
+</header>
+
+<style>
+main{max-width:980px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,16px)}
+section[data-v]{display:none}section[data-v].on{display:block}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:0 0 18px;font-weight:600}
+h2{font-size:20px;margin:28px 0 10px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:500}
+.btn:hover{border-color:#cfc5b5}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}.btn.pri:hover{background:var(--em2)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input[type=text],input[type=number],input[type=email],input[type=password],input[type=date],select{min-height:46px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.muted{color:var(--mut)}.small{font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+</style>
+<main>
+
+<!-- HORLOGE -->
+<style>
+.clock{display:grid;place-items:center;text-align:center;min-height:min(62vh,560px);gap:8px}
+.clock .t{font-size:clamp(64px,17vw,168px);line-height:1;font-weight:500;letter-spacing:-.01em}
+.clock .t small{font-size:.38em;color:var(--mut);margin-left:.15em}
+.clock .d{font-size:clamp(18px,3vw,24px);color:var(--mut)}.clock .d::first-letter,.day::first-letter{text-transform:uppercase}
+.today{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}
+.pill b{color:var(--em);font-weight:600}
+</style>
+<section data-v="horloge">
+  <div class="clock">
+    <div>
+      <div class="t num" id="clkT">--:--</div>
+      <div class="d" id="clkD"></div>
+      <div class="today" id="clkToday"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHRONO -->
+<style>
+.chr{text-align:center}
+.chr .lbl{max-width:360px;margin:0 auto 18px}
+.chr .lapn{font-size:15px;color:var(--mut);letter-spacing:.02em}
+.chr .big{font-size:clamp(60px,15vw,150px);line-height:1.02;font-weight:500;margin:4px 0}
+.chr .big .cs{font-size:.42em;color:var(--mut)}
+.chr .tot{font-size:clamp(18px,3vw,22px);color:var(--mut)}
+.chr .tot b{color:var(--ink);font-weight:600}
+.chr .ctrl{justify-content:center;margin:24px 0 8px}
+.chr .ctrl .btn{min-width:120px;min-height:54px;font-size:17px}
+.keys{font-size:13px;color:var(--mut)}
+.laps{list-style:none;padding:0;margin:20px auto 0;max-width:560px;text-align:left}
+.laps li{display:grid;grid-template-columns:5.5em 1fr auto;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);align-items:baseline}
+.laps li .lt{font-weight:600;font-size:18px}
+.laps li .tt{color:var(--mut);font-size:14px;text-align:right;white-space:nowrap}
+.laps li.best{background:var(--goldL)}.laps li.best .lt{color:#8d6420}
+.laps li.cur{color:var(--em)}
+</style>
+<section data-v="chrono">
+  <div class="chr">
+    <div class="lbl"><input type="text" id="chLabel" list="labelsList" placeholder="Libellé de la session (ex. Course)" aria-label="Libellé de la session"></div>
+    <div class="lapn" id="chLapN">Tour 1</div>
+    <div class="big num" id="chBig">00:00<span class="cs">.00</span></div>
+    <div class="tot num">Total <b id="chTot">00:00.00</b></div>
+    <div class="row ctrl">
+      <button class="btn pri" id="chMain">Démarrer</button>
+      <button class="btn" id="chLap" disabled>Tour</button>
+      <button class="btn" id="chEnd" disabled>Terminer</button>
+      <button class="btn ghost" id="chReset" disabled>Réinitialiser</button>
+    </div>
+    <div class="keys">Clavier : Espace = démarrer / pause · T = tour</div>
+    <ul class="laps num" id="chLaps"></ul>
+  </div>
+</section>
+
+<!-- COMPTEURS -->
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.chip{flex:none;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;display:flex;gap:8px;align-items:center}
+.chip[aria-pressed=true]{background:var(--em);border-color:var(--em);color:#fff}
+.chip .n{opacity:.75;font-size:14px}
+.cnt{display:grid;justify-items:center;text-align:center;gap:6px}
+.cnt h1{margin:0}
+.ring{position:relative;width:min(78vw,340px);aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;border-radius:50%;touch-action:manipulation}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:grid;place-content:center;gap:2px}
+.ring .v{font-size:clamp(64px,16vw,112px);font-weight:600;line-height:1;color:var(--ink)}
+.ring .g{font-size:17px;color:var(--mut)}
+.ring .hint{font-size:13px;color:var(--mut);margin-top:6px}
+.ring:active .v{transform:scale(.97)}
+.ring.won .v{color:#8d6420}
+.cnt .ctrl{justify-content:center;margin-top:14px}
+.cnt .ctrl .btn{min-width:110px}
+.badge{display:inline-block;background:var(--goldL);color:#7d5717;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+</style>
+<section data-v="compteurs">
+  <div class="chips" id="cChips"></div>
+  <div class="cnt" id="cMain"></div>
+</section>
+
+<!-- HISTORIQUE -->
+<style>
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.day{margin:22px 0 6px;font-weight:600;color:var(--em2)}
+.item{display:grid;grid-template-columns:4em 1fr auto auto;gap:12px;align-items:center;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:6px}
+.item .h{color:var(--mut);font-size:14px}
+.item .k{font-size:12px;color:var(--mut);display:block}
+.item .val{font-weight:600;white-space:nowrap;text-align:right}
+.item .x{border:0;background:none;color:var(--mut);cursor:pointer;width:40px;height:40px;border-radius:8px;font-size:20px}
+.item .x:hover{background:#f3eee6;color:var(--red)}
+.item details{grid-column:2/-1;font-size:14px;color:var(--mut)}
+.item details summary{cursor:pointer}
+.ok{color:#8d6420}
+</style>
+<section data-v="historique">
+  <h1>Historique</h1>
+  <div class="filters">
+    <label class="f">Type<select id="hType"><option value="all">Tout</option><option value="c">Compteurs</option><option value="t">Chrono</option></select></label>
+    <label class="f">Libellé<select id="hLabel"></select></label>
+  </div>
+  <div id="hList"></div>
+  <p class="muted small" id="hNote"></p>
+</section>
+
+<!-- RAPPORTS -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:6px 0 8px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .l{font-size:14px;color:var(--mut)}
+.kpi .v{font-size:30px;font-weight:600;line-height:1.15;white-space:nowrap}
+.kpi.g .v{color:#8d6420}
+.fig{position:relative;min-height:260px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{background:var(--emL);color:var(--em2);font-weight:600;font-size:14px}
+.exp{margin-top:26px}
+</style>
+<section data-v="rapports">
+  <h1>Rapports</h1>
+  <div class="filters">
+    <label class="f">Période<select id="rPer">
+      <option value="today">Aujourd'hui</option><option value="week" selected>Cette semaine</option>
+      <option value="month">Ce mois</option><option value="year">Cette année</option><option value="custom">Dates choisies</option></select></label>
+    <label class="f" id="rFromW" hidden>Du<input type="date" id="rFrom"></label>
+    <label class="f" id="rToW" hidden>Au<input type="date" id="rTo"></label>
+    <label class="f">Libellé<select id="rLabel"></select></label>
+  </div>
+  <p class="muted small" id="rRange"></p>
+  <div class="kpis" id="rKpis"></div>
+  <h2 id="rChartT">Par jour</h2>
+  <div class="row" style="margin-bottom:10px">
+    <select id="rMode" aria-label="Contenu du graphique" style="max-width:260px"><option value="c">Compteurs (total)</option><option value="t">Chrono (minutes)</option></select>
+  </div>
+  <div class="fig"><svg id="rChart" role="img" aria-label="Graphique en barres"></svg></div>
+  <h2>Compteurs</h2>
+  <div class="scroll" id="rCTab"></div>
+  <h2>Chrono</h2>
+  <div class="scroll" id="rTTab"></div>
+  <div class="row exp">
+    <button class="btn pri" data-exp="pdf">Exporter en PDF</button>
+    <button class="btn" data-exp="xlsx">Exporter en Excel</button>
+    <button class="btn" data-exp="docx">Exporter en Word</button>
+  </div>
+</section>
+
+<!-- RÉGLAGES -->
+<style>
+.set{display:grid;gap:16px;max-width:640px}
+.set .card h2{margin-top:0}
+.set .grid{display:grid;gap:10px}
+.st{font-size:14px;padding:8px 12px;border-radius:10px;background:var(--emL);color:var(--em2)}
+.st.err{background:#f8e5df;color:var(--red)}
+</style>
+<section data-v="reglages">
+  <h1>Réglages</h1>
+  <div class="set">
+    <div class="card">
+      <h2>Historique</h2>
+      <label class="f">Durée de conservation<select id="sRet"><option value="30">30 jours</option><option value="365">1 an</option><option value="0">Illimitée</option></select></label>
+    </div>
+    <div class="card">
+      <h2>Synchronisation entre appareils</h2>
+      <p class="muted small" style="margin-top:0">Avec un projet Supabase, vos compteurs et votre historique se retrouvent sur tous vos ordinateurs et téléphones.</p>
+      <div class="grid" id="sCfg">
+        <label class="f">URL du projet Supabase<input type="text" id="sUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+        <label class="f">Clé publique (anon / publishable)<input type="text" id="sKey" autocomplete="off"></label>
+        <div class="row"><button class="btn" id="sSaveCfg">Enregistrer la connexion</button></div>
+      </div>
+      <div class="grid" id="sAuth" hidden style="margin-top:14px">
+        <label class="f">E-mail<input type="email" id="sMail" autocomplete="email"></label>
+        <label class="f">Mot de passe<input type="password" id="sPwd" autocomplete="current-password"></label>
+        <div class="row"><button class="btn pri" id="sIn">Se connecter</button><button class="btn" id="sUp">Créer un compte</button></div>
+      </div>
+      <div class="grid" id="sUser" hidden style="margin-top:14px">
+        <div id="sWho"></div>
+        <div class="row"><button class="btn pri" id="sNow">Synchroniser maintenant</button><button class="btn" id="sOut">Se déconnecter</button></div>
+      </div>
+      <div id="sMsg" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Installer l'application</h2>
+      <p class="muted small" id="iTxt" style="margin-top:0">Sur Windows 11 (Edge ou Chrome) : menu ⋯ › Applications › Installer Ohka. Sur Android (Chrome) : menu ⋮ › Ajouter à l'écran d'accueil › Installer.</p>
+      <button class="btn pri" id="iBtn" hidden>Installer Ohka</button>
+    </div>
+    <div class="card">
+      <h2>Sauvegarde</h2>
+      <p class="muted small" style="margin-top:0">Une copie complète de vos données dans un fichier, à garder ou à réimporter.</p>
+      <div class="row"><button class="btn" id="bExp">Télécharger une sauvegarde</button>
+      <label class="btn" style="display:inline-flex;align-items:center">Importer une sauvegarde<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<datalist id="labelsList"></datalist>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(43,43,43,.35);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.modal .box{background:#fff;border-radius:18px;padding:22px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.18);display:grid;gap:14px}
+.modal h3{margin:0;font-size:21px}
+.modal p{margin:0;color:var(--mut)}
+.modal .row{justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:30;max-width:min(92vw,520px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(min-width:821px){#toast{bottom:28px}}
+</style>
+<div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" id="mBox"></div></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js" defer></script>
+<script>
+{
+/* ---------- Outils ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c === 'x' ? r : (r&3|8)).toString(16); }));
+const DAY = 86400000;
+const fr = 'fr-FR';
+function fmtMs(ms, cs = true) {
+  ms = Math.max(0, Math.floor(ms));
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60, c = Math.floor(ms / 10) % 100;
+  const base = (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s);
+  return cs ? base + '.' + pad(c) : base;
+}
+function fmtDur(ms) {
+  const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60;
+  if (h) return `${h} h ${pad(m)} min`;
+  if (m) return `${m} min ${pad(r)} s`;
+  return `${r} s`;
+}
+const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const sod = d => { const x = new Date(d); x.setHours(0,0,0,0); return x; };
+const parseDay = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const hm = ts => new Date(ts).toLocaleTimeString(fr, {hour:'2-digit', minute:'2-digit'});
+const longDay = ts => new Date(ts).toLocaleDateString(fr, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const shortDay = ts => new Date(ts).toLocaleDateString(fr, {day:'numeric', month:'short'});
+const nf = n => new Intl.NumberFormat(fr, {maximumFractionDigits:1}).format(n);
+
+/* ---------- Données locales ---------- */
+const KEY = 'ohka.v1';
+function defaults() {
+  return {
+    counters: [{id: uid(), label: 'Prière', goal: 33, count: 0, started_at: null, updated_at: Date.now(), deleted: false, _dirty: true}],
+    csessions: [], tsessions: [],
+    settings: {retention: 365, sbUrl: '', sbKey: '', pulls: {}},
+    chrono: {label: '', running: false, startTs: 0, acc: 0, laps: [], lapBase: 0, started_at: null},
+    active: null
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.counters) S = defaults();
+S.settings = Object.assign(defaults().settings, S.settings || {});
+S.chrono = Object.assign(defaults().chrono, S.chrono || {});
+const CFG = window.OHKA_CONFIG || {};
+if (!S.settings.sbUrl && CFG.supabaseUrl) { S.settings.sbUrl = CFG.supabaseUrl; S.settings.sbKey = CFG.supabaseKey || ''; }
+let saveWarned = false;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { if (!saveWarned) { saveWarned = true; toast("Les données ne peuvent pas être gardées sur cet appareil. Activez la synchronisation."); } }
+}
+function save() { persist(); scheduleSync(); }
+function touch(o) { o.updated_at = Date.now(); o._dirty = true; }
+const live = arr => arr.filter(o => !o.deleted);
+function purge() {
+  const days = +S.settings.retention; if (!days) return;
+  const lim = Date.now() - days * DAY;
+  for (const o of [...S.csessions, ...S.tsessions]) if (!o.deleted && (o.ended_at || o.started_at) < lim) { o.deleted = true; touch(o); }
+}
+function allLabels() {
+  const set = new Set();
+  live(S.counters).forEach(c => set.add(c.label));
+  live(S.csessions).forEach(c => set.add(c.label));
+  live(S.tsessions).forEach(c => set.add(c.label));
+  return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, fr));
+}
+
+/* ---------- Interface commune ---------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+function modal(html, onReady) {
+  const m = $('#modal'), b = $('#mBox');
+  b.innerHTML = html; m.hidden = false;
+  const close = () => { m.hidden = true; b.innerHTML = ''; };
+  m.onclick = e => { if (e.target === m) close(); };
+  onReady && onReady(b, close);
+  const f = b.querySelector('input,button.pri'); f && f.focus();
+  return close;
+}
+function ask(title, text, okLabel = 'Confirmer', danger = false) {
+  return new Promise(res => {
+    modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button class="btn" data-a="0">Annuler</button><button class="btn ${danger ? 'danger' : 'pri'}" data-a="1">${esc(okLabel)}</button></div>`,
+      (b, close) => b.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { close(); res(x.dataset.a === '1'); }));
+  });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) { $('#modal').hidden = true; } });
+
+const VIEWS = ['horloge', 'chrono', 'compteurs', 'historique', 'rapports', 'reglages'];
+let view = 'horloge';
+function route() {
+  const v = location.hash.slice(1);
+  view = VIEWS.includes(v) ? v : 'horloge';
+  $$('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === view));
+  $$('#nav a').forEach(a => { if (a.getAttribute('href') === '#' + view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  render();
+}
+function render() {
+  $('#labelsList').innerHTML = allLabels().map(l => `<option value="${esc(l)}">`).join('');
+  if (view === 'horloge') renderClock();
+  if (view === 'chrono') renderChrono();
+  if (view === 'compteurs') renderCounters();
+  if (view === 'historique') renderHistory();
+  if (view === 'rapports') renderReport();
+  if (view === 'reglages') renderSettings();
+}
+
+/* ---------- Horloge ---------- */
+function renderClock() {
+  const n = new Date();
+  $('#clkT').innerHTML = `${pad(n.getHours())}:${pad(n.getMinutes())}<small>${pad(n.getSeconds())}</small>`;
+  $('#clkD').textContent = n.toLocaleDateString(fr, {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  const k = dayKey(n), tot = {};
+  live(S.csessions).filter(s => dayKey(s.ended_at) === k).forEach(s => tot[s.label] = (tot[s.label] || 0) + s.count);
+  live(S.counters).filter(c => c.count && c.started_at && dayKey(c.started_at) === k).forEach(c => tot[c.label] = (tot[c.label] || 0) + c.count);
+  const items = Object.entries(tot).map(([l, v]) => `<span class="pill">${esc(l)} aujourd'hui : <b class="num">${nf(v)}</b></span>`);
+  $('#clkToday').innerHTML = items.join('');
+}
+setInterval(() => { if (view === 'horloge') renderClock(); }, 1000);
+
+/* ---------- Chrono ---------- */
+const C = S.chrono;
+const total = () => C.acc + (C.running ? Date.now() - C.startTs : 0);
+let raf = 0, wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => wake = null); }
+    if (!on && wake) { await wake.release(); wake = null; }
+  } catch (e) { wake = null; }
+}
+function tickChrono() {
+  const t = total(), cur = t - C.lapBase, s = fmtMs(cur);
+  $('#chBig').innerHTML = `${s.slice(0, -3)}<span class="cs">${s.slice(-3)}</span>`;
+  $('#chTot').textContent = fmtMs(t);
+  const li = $('#chLaps li.cur .lt'); if (li) li.textContent = fmtMs(cur);
+  if (C.running && view === 'chrono') raf = requestAnimationFrame(tickChrono); else raf = 0;
+}
+function renderChrono() {
+  const t = total(), started = t > 0 || C.running;
+  $('#chLabel').value = C.label || '';
+  $('#chMain').textContent = C.running ? 'Pause' : (started ? 'Reprendre' : 'Démarrer');
+  $('#chMain').className = 'btn ' + (C.running ? 'gold' : 'pri');
+  $('#chLap').disabled = !C.running;
+  $('#chEnd').disabled = !started;
+  $('#chReset').disabled = !started;
+  $('#chLapN').textContent = `Tour ${C.laps.length + 1}`;
+  const best = C.laps.length > 1 ? Math.min(...C.laps) : -1;
+  let acc = 0;
+  const rows = C.laps.map((l, i) => { acc += l; return `<li class="${l === best ? 'best' : ''}"><span>Tour ${i + 1}</span><span class="lt">${fmtMs(l)}</span><span class="tt">total ${fmtMs(acc)}</span></li>`; });
+  if (C.laps.length) rows.push(`<li class="cur"><span>Tour ${C.laps.length + 1}</span><span class="lt">${fmtMs(t - C.lapBase)}</span><span class="tt">en cours</span></li>`);
+  $('#chLaps').innerHTML = rows.reverse().join('');
+  cancelAnimationFrame(raf); tickChrono();
+  keepAwake(C.running && view === 'chrono');
+}
+function chMain() {
+  if (C.running) { C.acc = total(); C.running = false; }
+  else { if (!C.started_at) C.started_at = Date.now(); C.startTs = Date.now(); C.running = true; }
+  persist(); renderChrono();
+}
+function chLap() {
+  if (!C.running) return;
+  const t = total(); C.laps.push(t - C.lapBase); C.lapBase = t; persist(); renderChrono();
+}
+function chClear() { Object.assign(C, {running: false, startTs: 0, acc: 0, laps: [], lapBase: 0, started_at: null}); }
+function chEnd() {
+  const t = total(); if (t <= 0) return;
+  const laps = [...C.laps]; if (laps.length && t - C.lapBase > 0) laps.push(t - C.lapBase);
+  const s = {id: uid(), label: (C.label || '').trim() || 'Sans libellé', started_at: C.started_at || Date.now() - t, ended_at: Date.now(), total_ms: Math.round(t), laps: laps.map(Math.round), deleted: false};
+  touch(s); S.tsessions.push(s); chClear(); save(); renderChrono();
+  toast(`Session « ${s.label} » enregistrée : ${fmtMs(t)}`);
+}
+async function chReset() {
+  if (total() > 0 && !await ask('Réinitialiser le chrono ?', "Le temps en cours sera effacé sans être enregistré dans l'historique.", 'Réinitialiser', true)) return;
+  chClear(); persist(); renderChrono();
+}
+$('#chMain').onclick = chMain; $('#chLap').onclick = chLap; $('#chEnd').onclick = chEnd; $('#chReset').onclick = chReset;
+$('#chLabel').oninput = e => { C.label = e.target.value; persist(); };
+
+/* ---------- Compteurs ---------- */
+function activeCounter() {
+  const list = live(S.counters);
+  return list.find(c => c.id === S.active) || list[0] || null;
+}
+function countToday(c) {
+  const k = dayKey(Date.now());
+  return live(S.csessions).filter(s => s.counter_id === c.id && dayKey(s.ended_at) === k).reduce((a, s) => a + s.count, 0) + (c.started_at && dayKey(c.started_at) === k ? c.count : 0);
+}
+function renderCounters() {
+  const list = live(S.counters), c = activeCounter();
+  $('#cChips').innerHTML = list.map(x => `<button class="chip" data-id="${esc(x.id)}" aria-pressed="${c && x.id === c.id}">${esc(x.label)} <span class="n num">${x.count}</span></button>`).join('') + `<button class="chip" id="cNew">+ Nouveau compteur</button>`;
+  if (!c) { $('#cMain').innerHTML = `<div class="empty">Aucun compteur. Créez-en un avec « + Nouveau compteur ».</div>`; return; }
+  const won = c.goal > 0 && c.count >= c.goal;
+  const R = 46, L = 2 * Math.PI * R, p = c.goal > 0 ? Math.min(1, c.count / c.goal) : 0;
+  $('#cMain').innerHTML = `
+    <h1>${esc(c.label)}</h1>
+    ${won ? `<span class="badge">Objectif atteint</span>` : `<span class="muted small">${c.goal > 0 ? `Objectif : ${c.goal}` : 'Sans objectif'}</span>`}
+    <button class="ring ${won ? 'won' : ''}" id="cInc" aria-label="Ajouter 1">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" fill="#fff" stroke="#E8E1D6" stroke-width="5"/>
+      ${p > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="${won ? '#C8963E' : '#2F6F5E'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L * p} ${L}"/>` : ''}</svg>
+      <span class="in"><span class="v num">${c.count}</span><span class="g num">${c.goal > 0 ? '/ ' + c.goal : ''}</span><span class="hint">Touchez pour +1</span></span>
+    </button>
+    <div class="muted small num">Aujourd'hui pour ce compteur : ${nf(countToday(c))}</div>
+    <div class="row ctrl">
+      <button class="btn" id="cDec" ${c.count ? '' : 'disabled'}>−1</button>
+      <button class="btn pri" id="cEnd" ${c.count ? '' : 'disabled'}>Terminer la session</button>
+      <button class="btn ghost" id="cReset" ${c.count ? '' : 'disabled'}>Remettre à zéro</button>
+      <button class="btn ghost" id="cEdit">Modifier</button>
+    </div>
+    <div class="keys">Clavier : Espace ou + = +1 · − = −1</div>`;
+  $('#cInc').onclick = () => cAdd(1);
+  $('#cDec').onclick = () => cAdd(-1);
+  $('#cEnd').onclick = cEnd;
+  $('#cReset').onclick = cReset;
+  $('#cEdit').onclick = () => cForm(c);
+}
+$('#cChips').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.id === 'cNew') return cForm(null);
+  S.active = b.dataset.id; persist(); renderCounters();
+};
+let actx;
+function celebrate() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    [[660, 0], [880, .18]].forEach(([f, t]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = f; o.type = 'sine'; o.connect(g); g.connect(actx.destination);
+      const s = actx.currentTime + t; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.3, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .35);
+      o.start(s); o.stop(s + .4);
+    });
+  } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch (e) {}
+}
+function cAdd(d) {
+  const c = activeCounter(); if (!c) return;
+  if (d < 0 && !c.count) return;
+  if (!c.count && d > 0) c.started_at = Date.now();
+  c.count += d; if (!c.count) c.started_at = null;
+  touch(c); save(); renderCounters();
+  if (d > 0 && c.goal > 0 && c.count === c.goal) { celebrate(); toast(`Objectif atteint : ${c.goal} !`); }
+}
+function cEnd() {
+  const c = activeCounter(); if (!c || !c.count) return;
+  const s = {id: uid(), counter_id: c.id, label: c.label, count: c.count, goal: c.goal, started_at: c.started_at || Date.now(), ended_at: Date.now(), deleted: false};
+  touch(s); S.csessions.push(s);
+  c.count = 0; c.started_at = null; touch(c); save(); renderCounters();
+  toast(`Session « ${s.label} » enregistrée : ${s.count}`);
+}
+async function cReset() {
+  const c = activeCounter(); if (!c || !c.count) return;
+  if (!await ask('Remettre à zéro ?', `Le compte actuel (${c.count}) sera effacé sans être enregistré.`, 'Remettre à zéro', true)) return;
+  c.count = 0; c.started_at = null; touch(c); save(); renderCounters();
+}
+function cForm(c) {
+  modal(`<h3>${c ? 'Modifier le compteur' : 'Nouveau compteur'}</h3>
+    <label class="f">Libellé<input type="text" id="fL" maxlength="60" value="${esc(c ? c.label : '')}" placeholder="ex. Istighfar, Chapelet"></label>
+    <label class="f">Objectif (0 = aucun)<input type="number" id="fG" min="0" step="1" inputmode="numeric" value="${c ? c.goal : 33}"></label>
+    <div class="row">${c ? '<button class="btn danger" id="fDel" style="margin-right:auto">Supprimer</button>' : ''}<button class="btn" id="fCancel">Annuler</button><button class="btn pri" id="fOk">Enregistrer</button></div>`,
+  (b, close) => {
+    b.querySelector('#fCancel').onclick = close;
+    b.querySelector('#fOk').onclick = () => {
+      const label = b.querySelector('#fL').value.trim(), goal = Math.max(0, parseInt(b.querySelector('#fG').value, 10) || 0);
+      if (!label) { b.querySelector('#fL').focus(); return; }
+      if (c) { c.label = label; c.goal = goal; touch(c); }
+      else { const n = {id: uid(), label, goal, count: 0, started_at: null, deleted: false}; touch(n); S.counters.push(n); S.active = n.id; }
+      close(); save(); renderCounters();
+    };
+    const del = b.querySelector('#fDel');
+    if (del) del.onclick = async () => {
+      close();
+      if (!await ask('Supprimer ce compteur ?', `« ${c.label} » disparaîtra. Les sessions déjà enregistrées restent dans l'historique.`, 'Supprimer', true)) return;
+      c.deleted = true; touch(c); if (S.active === c.id) S.active = null; save(); renderCounters();
+    };
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (!$('#modal').hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (view === 'chrono') {
+    if (e.code === 'Space') { e.preventDefault(); chMain(); }
+    else if (e.key === 't' || e.key === 'T' || e.key === 'l' || e.key === 'L') { e.preventDefault(); chLap(); }
+  } else if (view === 'compteurs') {
+    if (e.code === 'Space' || e.key === '+' || e.key === 'Enter') { if (document.activeElement.tagName === 'BUTTON' && e.key === 'Enter') return; e.preventDefault(); cAdd(1); }
+    else if (e.key === '-' || e.key === '−') { e.preventDefault(); cAdd(-1); }
+  }
+});
+
+/* ---------- Historique ---------- */
+function fillLabelSelect(sel) {
+  const v = sel.value || 'all';
+  sel.innerHTML = `<option value="all">Tous</option>` + allLabels().map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+  sel.value = [...sel.options].some(o => o.value === v) ? v : 'all';
+}
+function renderHistory() {
+  fillLabelSelect($('#hLabel'));
+  const type = $('#hType').value, lab = $('#hLabel').value;
+  let items = [];
+  if (type !== 't') items.push(...live(S.csessions).map(s => ({k: 'c', s, ts: s.ended_at})));
+  if (type !== 'c') items.push(...live(S.tsessions).map(s => ({k: 't', s, ts: s.ended_at})));
+  if (lab !== 'all') items = items.filter(i => i.s.label === lab);
+  items.sort((a, b) => b.ts - a.ts);
+  const ret = +S.settings.retention;
+  $('#hNote').textContent = ret ? `Les sessions de plus de ${ret === 365 ? '1 an' : ret + ' jours'} sont effacées automatiquement (modifiable dans Réglages).` : 'Conservation illimitée.';
+  if (!items.length) { $('#hList').innerHTML = `<div class="empty">Aucune session enregistrée pour l'instant. Terminez une session de chrono ou de compteur pour la voir ici.</div>`; return; }
+  let last = '', html = '';
+  for (const {k, s, ts} of items.slice(0, 400)) {
+    const d = dayKey(ts);
+    if (d !== last) { html += `<div class="day">${esc(longDay(ts))}</div>`; last = d; }
+    if (k === 'c') {
+      const ok = s.goal > 0 && s.count >= s.goal;
+      html += `<div class="item"><span class="h num">${hm(ts)}</span><span>${esc(s.label)}<span class="k">Compteur${s.goal ? ' · objectif ' + s.goal : ''}</span></span><span class="val num ${ok ? 'ok' : ''}">${nf(s.count)}</span><button class="x" data-del="c:${esc(s.id)}" aria-label="Supprimer">×</button></div>`;
+    } else {
+      const laps = s.laps || [];
+      const best = laps.length > 1 ? Math.min(...laps) : -1;
+      html += `<div class="item"><span class="h num">${hm(ts)}</span><span>${esc(s.label)}<span class="k">Chrono${laps.length ? ' · ' + laps.length + ' tours' : ''}</span></span><span class="val num">${fmtMs(s.total_ms)}</span><button class="x" data-del="t:${esc(s.id)}" aria-label="Supprimer">×</button>
+      ${laps.length ? `<details><summary>Voir les tours</summary><div class="num">${laps.map((l, i) => `<div${l === best ? ' class="ok"' : ''}>Tour ${i + 1} : ${fmtMs(l)}</div>`).join('')}</div></details>` : ''}</div>`;
+    }
+  }
+  $('#hList').innerHTML = html;
+}
+$('#hType').onchange = renderHistory; $('#hLabel').onchange = renderHistory;
+$('#hList').onclick = async e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const [k, id] = b.dataset.del.split(':');
+  const s = (k === 'c' ? S.csessions : S.tsessions).find(x => x.id === id); if (!s) return;
+  if (!await ask('Supprimer cette session ?', `${s.label} — ${new Date(s.ended_at).toLocaleString(fr)}`, 'Supprimer', true)) return;
+  s.deleted = true; touch(s); save(); renderHistory();
+};
+
+/* ---------- Rapports ---------- */
+function period() {
+  const p = $('#rPer').value, now = new Date(), t0 = sod(now);
+  let from, to;
+  if (p === 'today') { from = t0; to = new Date(+t0 + DAY); }
+  else if (p === 'week') { from = new Date(t0); from.setDate(from.getDate() - ((from.getDay() + 6) % 7)); to = new Date(from); to.setDate(to.getDate() + 7); }
+  else if (p === 'month') { from = new Date(now.getFullYear(), now.getMonth(), 1); to = new Date(now.getFullYear(), now.getMonth() + 1, 1); }
+  else if (p === 'year') { from = new Date(now.getFullYear(), 0, 1); to = new Date(now.getFullYear() + 1, 0, 1); }
+  else {
+    const a = $('#rFrom').value, b = $('#rTo').value;
+    from = a ? parseDay(a) : t0; to = b ? parseDay(b) : new Date(t0); to.setDate(to.getDate() + 1);
+    if (to <= from) { to = new Date(from); to.setDate(to.getDate() + 1); }
+  }
+  const end = new Date(Math.min(+to, +t0 + DAY));
+  const days = [];
+  for (const d = new Date(from); d < end; d.setDate(d.getDate() + 1)) days.push(dayKey(d));
+  return {from, to, days};
+}
+function buildReport() {
+  const {from, to, days} = period(), lab = $('#rLabel').value;
+  const inR = ts => ts >= +from && ts < +to, okL = l => lab === 'all' || l === lab;
+  const cs = live(S.csessions).filter(s => inR(s.ended_at) && okL(s.label)).map(s => ({label: s.label, count: s.count, goal: s.goal, day: dayKey(s.ended_at), cid: s.counter_id}));
+  live(S.counters).filter(c => c.count && c.started_at && inR(c.started_at) && okL(c.label)).forEach(c => cs.push({label: c.label, count: c.count, goal: c.goal, day: dayKey(c.started_at), cid: c.id}));
+  const ts = live(S.tsessions).filter(s => inR(s.ended_at) && okL(s.label));
+  const nd = Math.max(1, days.length);
+  // Compteurs par libellé
+  const byL = {};
+  for (const s of cs) {
+    const o = byL[s.label] ||= {total: 0, goal: 0, daily: {}};
+    o.total += s.count; o.daily[s.day] = (o.daily[s.day] || 0) + s.count;
+    const cur = S.counters.find(c => c.id === s.cid && !c.deleted);
+    o.goal = cur ? cur.goal : Math.max(o.goal, s.goal || 0);
+  }
+  const cRows = Object.entries(byL).sort((a, b) => b[1].total - a[1].total).map(([l, o]) => {
+    let hit = 0, run = 0, best = 0;
+    for (const d of days) { const ok = o.goal > 0 && (o.daily[d] || 0) >= o.goal; if (ok) { hit++; run++; best = Math.max(best, run); } else run = 0; }
+    return {label: l, total: o.total, avg: o.total / nd, goal: o.goal, hit, streak: best};
+  });
+  // Chrono par libellé
+  const byT = {};
+  for (const s of ts) { const o = byT[s.label] ||= {total: 0, n: 0, laps: []}; o.total += s.total_ms; o.n++; o.laps.push(...(s.laps || [])); }
+  const tRows = Object.entries(byT).sort((a, b) => b[1].total - a[1].total).map(([l, o]) => ({label: l, total: o.total, n: o.n, best: o.laps.length ? Math.min(...o.laps) : null, avgLap: o.laps.length ? o.laps.reduce((a, b) => a + b, 0) / o.laps.length : null}));
+  // Par jour
+  const dC = {}, dT = {};
+  cs.forEach(s => dC[s.day] = (dC[s.day] || 0) + s.count);
+  ts.forEach(s => { const k = dayKey(s.ended_at); dT[k] = (dT[k] || 0) + s.total_ms; });
+  const daily = days.map(d => ({day: d, c: dC[d] || 0, t: dT[d] || 0}));
+  const lastDay = new Date(to); lastDay.setDate(lastDay.getDate() - 1);
+  const range = +to - +from <= DAY ? longDay(from) : `du ${from.toLocaleDateString(fr)} au ${lastDay.toLocaleDateString(fr)}`;
+  return {range, lab, nd, cRows, tRows, daily,
+    totC: cs.reduce((a, s) => a + s.count, 0), totT: ts.reduce((a, s) => a + s.total_ms, 0), nT: ts.length,
+    hitDays: days.filter(d => cRows.some(r => r.goal > 0 && (byL[r.label].daily[d] || 0) >= r.goal)).length};
+}
+let lastRep = null;
+function renderReport() {
+  fillLabelSelect($('#rLabel'));
+  const custom = $('#rPer').value === 'custom';
+  $('#rFromW').hidden = $('#rToW').hidden = !custom;
+  if (custom && !$('#rFrom').value) { const t = new Date(); $('#rTo').value = dayKey(t); t.setDate(t.getDate() - 29); $('#rFrom').value = dayKey(t); }
+  const R = lastRep = buildReport();
+  $('#rRange').textContent = `Période : ${R.range}${R.lab !== 'all' ? ' · libellé : ' + R.lab : ''} · ${R.nd} jour${R.nd > 1 ? 's' : ''}`;
+  $('#rKpis').innerHTML = [
+    ['Total compté', nf(R.totC), ''], ['Moyenne par jour', nf(R.totC / R.nd), ''],
+    ['Jours objectif atteint', `${R.hitDays} / ${R.nd}`, 'g'], ['Temps de chrono', fmtDur(R.totT), ''], ['Sessions de chrono', String(R.nT), '']
+  ].map(([l, v, c]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v num">${esc(v)}</div></div>`).join('');
+  $('#rCTab').innerHTML = R.cRows.length ? `<table class="num"><thead><tr><th>Libellé</th><th>Total</th><th>Moyenne / jour</th><th>Objectif</th><th>Jours atteints</th><th>Meilleure série</th></tr></thead><tbody>${
+    R.cRows.map(r => `<tr><td>${esc(r.label)}</td><td>${nf(r.total)}</td><td>${nf(r.avg)}</td><td>${r.goal || '—'}</td><td>${r.goal ? r.hit + ' / ' + R.nd : '—'}</td><td>${r.goal ? r.streak + ' j' : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">Aucun comptage sur cette période.</div>`;
+  $('#rTTab').innerHTML = R.tRows.length ? `<table class="num"><thead><tr><th>Libellé</th><th>Temps total</th><th>Sessions</th><th>Meilleur tour</th><th>Tour moyen</th></tr></thead><tbody>${
+    R.tRows.map(r => `<tr><td>${esc(r.label)}</td><td>${fmtDur(r.total)}</td><td>${r.n}</td><td>${r.best != null ? fmtMs(r.best) : '—'}</td><td>${r.avgLap != null ? fmtMs(r.avgLap) : '—'}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">Aucune session de chrono sur cette période.</div>`;
+  drawChart();
+}
+function chartBuckets() {
+  const R = lastRep, mode = $('#rMode').value;
+  const val = d => mode === 'c' ? d.c : d.t / 60000;
+  if (R.daily.length <= 62) return R.daily.map(d => ({k: d.day, lab: R.daily.length <= 7 ? parseDay(d.day).toLocaleDateString(fr, {weekday: 'short'}) : String(parseDay(d.day).getDate()), v: val(d)}));
+  const m = {};
+  R.daily.forEach(d => { const k = d.day.slice(0, 7); (m[k] ||= {k, lab: parseDay(k + '-01').toLocaleDateString(fr, {month: 'short'}), v: 0}).v += val(d); });
+  return Object.values(m);
+}
+const chartEl = $('#rChart');
+function drawChart() {
+  if (!lastRep) return;
+  const W = chartEl.clientWidth, H = chartEl.clientHeight; if (!W || !H) return;
+  const B = chartBuckets(), mode = $('#rMode').value, max = Math.max(1, ...B.map(b => b.v));
+  $('#rChartT').textContent = lastRep.daily.length > 62 ? 'Par mois' : 'Par jour';
+  const pl = 14, pr = 14, pt = 26, pb = 30, cw = (W - pl - pr) / Math.max(1, B.length), bw = Math.max(3, Math.min(46, cw * .62));
+  const every = Math.ceil(B.length / Math.max(1, Math.floor((W - 28) / 34)));
+  let s = `<line x1="${pl}" x2="${W - pr}" y1="${H - pb}" y2="${H - pb}" stroke="#E8E1D6"/>`;
+  B.forEach((b, i) => {
+    const h = (H - pt - pb) * b.v / max, x = pl + i * cw + (cw - bw) / 2, y = H - pb - h;
+    s += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(0, h)}" rx="3" fill="${b.v ? '#2F6F5E' : '#E8E1D6'}"><title>${esc(b.lab)} : ${nf(b.v)}${mode === 't' ? ' min' : ''}</title></rect>`;
+    if (b.v && B.length <= 16 && W > 420) s += `<text x="${x + bw / 2}" y="${y - 7}" text-anchor="middle" font-size="12" fill="#2B2B2B" font-family="Lora,serif">${nf(Math.round(b.v))}</text>`;
+    if (i % every === 0) s += `<text x="${x + bw / 2}" y="${H - pb + 19}" text-anchor="middle" font-size="12" fill="#6B665F" font-family="Lora,serif">${esc(b.lab)}</text>`;
+  });
+  if (!B.some(b => b.v)) s += `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="15" fill="#6B665F" font-family="Lora,serif">Rien à afficher sur cette période</text>`;
+  chartEl.innerHTML = s;
+}
+const chartRO = new ResizeObserver(drawChart); chartRO.observe(chartEl);
+['#rPer', '#rFrom', '#rTo', '#rLabel'].forEach(id => $(id).onchange = renderReport);
+$('#rMode').onchange = drawChart;
+
+/* ---------- Exports ---------- */
+const loaded = {};
+function loadScript(src) {
+  return loaded[src] ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error('Chargement impossible : ' + src)); }; document.head.appendChild(s); });
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(window.self !== window.top ? "Fichier prêt. S'il ne se télécharge pas ici, utilisez l'application installée." : `Fichier enregistré : ${name}`);
+}
+function reportTables(R) {
+  return [
+    {title: 'Résumé', head: ['Indicateur', 'Valeur'], rows: [['Total compté', nf(R.totC)], ['Moyenne par jour', nf(R.totC / R.nd)], ['Jours objectif atteint', `${R.hitDays} / ${R.nd}`], ['Temps de chrono', fmtDur(R.totT)], ['Sessions de chrono', String(R.nT)]]},
+    {title: 'Compteurs', head: ['Libellé', 'Total', 'Moyenne / jour', 'Objectif', 'Jours atteints', 'Meilleure série'],
+      rows: R.cRows.map(r => [r.label, nf(r.total), nf(r.avg), r.goal ? String(r.goal) : '—', r.goal ? `${r.hit} / ${R.nd}` : '—', r.goal ? r.streak + ' j' : '—'])},
+    {title: 'Chrono', head: ['Libellé', 'Temps total', 'Sessions', 'Meilleur tour', 'Tour moyen'],
+      rows: R.tRows.map(r => [r.label, fmtDur(r.total), String(r.n), r.best != null ? fmtMs(r.best) : '—', r.avgLap != null ? fmtMs(r.avgLap) : '—'])},
+    {title: 'Détail par jour', head: ['Jour', 'Total compté', 'Temps de chrono'],
+      rows: R.daily.map(d => [parseDay(d.day).toLocaleDateString(fr), nf(d.c), d.t ? fmtDur(d.t) : '—'])}
+  ];
+}
+const fileStem = () => 'Ohka rapport ' + dayKey(Date.now());
+async function exportPdf(R) {
+  await loadScript('vendor/jspdf.umd.min.js'); await loadScript('vendor/jspdf.plugin.autotable.min.js');
+  const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4'});
+  doc.setFont('times', 'bold'); doc.setFontSize(22); doc.setTextColor(47, 111, 94); doc.text('Rapport Ohka', 40, 56);
+  doc.setFont('times', 'normal'); doc.setFontSize(11); doc.setTextColor(107, 102, 95);
+  doc.text(`Période : ${R.range}${R.lab !== 'all' ? '   ·   Libellé : ' + R.lab : ''}`, 40, 76);
+  let y = 96;
+  for (const t of reportTables(R)) {
+    if (!t.rows.length) continue;
+    doc.setFont('times', 'bold'); doc.setFontSize(14); doc.setTextColor(43, 43, 43); doc.text(t.title, 40, y + 14);
+    doc.autoTable({startY: y + 22, head: [t.head], body: t.rows, margin: {left: 40, right: 40}, styles: {font: 'times', fontSize: 10, cellPadding: 5},
+      headStyles: {fillColor: [47, 111, 94], textColor: 255}, alternateRowStyles: {fillColor: [250, 247, 242]}});
+    y = doc.lastAutoTable.finalY + 18;
+  }
+  download(doc.output('blob'), fileStem() + '.pdf');
+}
+async function exportXlsx(R) {
+  await loadScript('vendor/xlsx.full.min.js');
+  const X = window.XLSX, wb = X.utils.book_new();
+  for (const t of reportTables(R)) {
+    const ws = X.utils.aoa_to_sheet([[`Rapport Ohka — ${R.range}`], [], t.head, ...t.rows]);
+    ws['!cols'] = t.head.map((h, i) => ({wch: Math.max(h.length, ...t.rows.map(r => String(r[i]).length), 10) + 2}));
+    X.utils.book_append_sheet(wb, ws, t.title.slice(0, 31));
+  }
+  download(new Blob([X.write(wb, {type: 'array', bookType: 'xlsx'})], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), fileStem() + '.xlsx');
+}
+async function exportDocx(R) {
+  await loadScript('vendor/jszip.min.js');
+  const x = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const run = (t, o = {}) => `<w:r><w:rPr><w:rFonts w:ascii="Lora" w:hAnsi="Lora" w:cs="Lora"/>${o.b ? '<w:b/>' : ''}${o.c ? `<w:color w:val="${o.c}"/>` : ''}<w:sz w:val="${(o.s || 11) * 2}"/></w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>`;
+  const para = (t, o = {}) => `<w:p><w:pPr><w:spacing w:before="${o.before || 0}" w:after="${o.after ?? 120}"/>${o.right ? '<w:jc w:val="right"/>' : ''}</w:pPr>${run(t, o)}</w:p>`;
+  const bd = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="E8E1D6"/>`).join('');
+  const table = t => {
+    const w = Math.floor(9000 / t.head.length);
+    const cell = (v, head, i) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? '<w:shd w:val="clear" w:color="auto" w:fill="2F6F5E"/>' : ''}</w:tcPr>${para(v, {b: head, c: head ? 'FFFFFF' : null, s: 10, after: 40, right: i > 0})}</w:tc>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bd}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${t.head.map(() => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`
+      + `<w:tr><w:trPr><w:tblHeader/></w:trPr>${t.head.map((h, i) => cell(h, true, i)).join('')}</w:tr>`
+      + t.rows.map(r => `<w:tr>${r.map((v, i) => cell(v, false, i)).join('')}</w:tr>`).join('') + `</w:tbl>`;
+  };
+  let body = para('Rapport Ohka', {b: true, s: 22, c: '2F6F5E'}) + para(`Période : ${R.range}${R.lab !== 'all' ? ' · Libellé : ' + R.lab : ''}`, {c: '6B665F', after: 240});
+  for (const t of reportTables(R)) { if (!t.rows.length) continue; body += para(t.title, {b: true, s: 14, before: 240}) + table(t); }
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const zip = new window.JSZip();
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/document.xml', docXml);
+  download(await zip.generateAsync({type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}), fileStem() + '.docx');
+}
+$$('[data-exp]').forEach(b => b.onclick = async () => {
+  if (!lastRep) renderReport();
+  b.disabled = true;
+  try { await ({pdf: exportPdf, xlsx: exportXlsx, docx: exportDocx})[b.dataset.exp](lastRep); }
+  catch (e) { toast("L'export a échoué : " + e.message); }
+  b.disabled = false;
+});
+
+/* ---------- Synchronisation Supabase ---------- */
+const iso = ms => ms == null ? null : new Date(ms).toISOString();
+const ms = v => v == null ? null : Date.parse(v);
+const TABLES = [
+  {t: 'counters', k: 'counters',
+    to: o => ({id: o.id, label: o.label, goal: o.goal | 0, count: o.count | 0, started_at: iso(o.started_at), updated_at: iso(o.updated_at), deleted: !!o.deleted}),
+    from: r => ({id: r.id, label: r.label, goal: r.goal, count: r.count, started_at: ms(r.started_at), updated_at: ms(r.updated_at), deleted: r.deleted})},
+  {t: 'counter_sessions', k: 'csessions',
+    to: o => ({id: o.id, counter_id: o.counter_id, label: o.label, count: o.count | 0, goal: o.goal | 0, started_at: iso(o.started_at), ended_at: iso(o.ended_at), updated_at: iso(o.updated_at), deleted: !!o.deleted}),
+    from: r => ({id: r.id, counter_id: r.counter_id, label: r.label, count: r.count, goal: r.goal, started_at: ms(r.started_at), ended_at: ms(r.ended_at), updated_at: ms(r.updated_at), deleted: r.deleted})},
+  {t: 'chrono_sessions', k: 'tsessions',
+    to: o => ({id: o.id, label: o.label, started_at: iso(o.started_at), ended_at: iso(o.ended_at), total_ms: Math.round(o.total_ms), laps: o.laps || [], updated_at: iso(o.updated_at), deleted: !!o.deleted}),
+    from: r => ({id: r.id, label: r.label, started_at: ms(r.started_at), ended_at: ms(r.ended_at), total_ms: Number(r.total_ms), laps: r.laps || [], updated_at: ms(r.updated_at), deleted: r.deleted})}
+];
+let sb = null, syncing = false, syncT = 0, user = null;
+function setSync(txt) { $('#sync').textContent = txt; }
+function initSb() {
+  sb = null;
+  const {sbUrl, sbKey} = S.settings;
+  if (!sbUrl || !sbKey || !window.supabase) { setSync(''); return; }
+  try {
+    sb = window.supabase.createClient(sbUrl, sbKey, {auth: {persistSession: true, autoRefreshToken: true}});
+    sb.auth.onAuthStateChange((_e, session) => { user = session ? session.user : null; if (view === 'reglages') renderSettings(); if (user) scheduleSync(300); });
+  } catch (e) { sb = null; setSync(''); }
+}
+function scheduleSync(delay = 2500) { if (!sb) return; clearTimeout(syncT); syncT = setTimeout(sync, delay); }
+async function sync() {
+  if (!sb || syncing) return;
+  if (!navigator.onLine) { setSync('Hors connexion'); return; }
+  const {data} = await sb.auth.getSession(); user = data.session ? data.session.user : null;
+  if (!user) { setSync('Non connecté'); return; }
+  syncing = true; setSync('Synchronisation…');
+  try {
+    S.settings.pulls ||= {};
+    for (const T of TABLES) {
+      const dirty = S[T.k].filter(o => o._dirty), snap = dirty.map(o => o.updated_at);
+      if (dirty.length) {
+        const {error} = await sb.from(T.t).upsert(dirty.map(T.to));
+        if (error) throw error;
+        dirty.forEach((o, i) => { if (o.updated_at === snap[i]) delete o._dirty; });
+      }
+      const since = S.settings.pulls[T.t] || '1970-01-01T00:00:00Z';
+      const {data: rows, error} = await sb.from(T.t).select('*').gt('updated_at', since).order('updated_at').limit(5000);
+      if (error) throw error;
+      for (const r of rows) {
+        const o = T.from(r), ex = S[T.k].find(x => x.id === o.id);
+        if (!ex) S[T.k].push(o);
+        else if (!ex._dirty && o.updated_at > ex.updated_at) Object.assign(ex, o);
+        if (r.updated_at > since) S.settings.pulls[T.t] = r.updated_at;
+      }
+    }
+    persist();
+    setSync('Synchronisé ' + hm(Date.now()));
+    if (view !== 'chrono') render();
+  } catch (e) {
+    setSync('Erreur de synchronisation');
+    if (view === 'reglages') msg('Erreur : ' + (e.message || e), true);
+  }
+  syncing = false;
+}
+setInterval(() => scheduleSync(0), 60000);
+addEventListener('online', () => scheduleSync(0));
+addEventListener('offline', () => setSync('Hors connexion'));
+
+/* ---------- Réglages ---------- */
+function msg(t, err) { $('#sMsg').innerHTML = t ? `<div class="st ${err ? 'err' : ''}">${esc(t)}</div>` : ''; }
+function renderSettings() {
+  $('#sRet').value = String(S.settings.retention);
+  $('#sUrl').value = S.settings.sbUrl || ''; $('#sKey').value = S.settings.sbKey || '';
+  $('#sAuth').hidden = !sb || !!user; $('#sUser').hidden = !sb || !user;
+  if (user) $('#sWho').innerHTML = `Connecté : <b>${esc(user.email)}</b>`;
+}
+$('#sRet').onchange = e => { S.settings.retention = +e.target.value; purge(); save(); toast('Durée de conservation enregistrée'); };
+$('#sSaveCfg').onclick = () => {
+  const url = $('#sUrl').value.trim().replace(/\/+$/, ''), key = $('#sKey').value.trim();
+  if (url && !/^https:\/\/.+/.test(url)) { msg("L'URL doit commencer par https://", true); return; }
+  S.settings.sbUrl = url; S.settings.sbKey = key; S.settings.pulls = {}; persist(); initSb();
+  msg(sb ? 'Connexion enregistrée. Connectez-vous ou créez un compte.' : (url ? 'Connexion impossible avec ces informations.' : 'Synchronisation désactivée.'), !sb && !!url);
+  renderSettings();
+};
+async function auth(kind) {
+  if (!sb) return;
+  const email = $('#sMail').value.trim(), password = $('#sPwd').value;
+  if (!email || password.length < 6) { msg('Saisissez un e-mail et un mot de passe de 6 caractères minimum.', true); return; }
+  msg('Patientez…');
+  const {data, error} = kind === 'up' ? await sb.auth.signUp({email, password}) : await sb.auth.signInWithPassword({email, password});
+  if (error) { msg('Erreur : ' + error.message, true); return; }
+  if (kind === 'up' && !data.session) { msg('Compte créé. Ouvrez le lien reçu par e-mail pour le confirmer, puis revenez vous connecter.'); return; }
+  $('#sPwd').value = ''; msg('Connecté. Première synchronisation en cours…');
+  S.settings.pulls = {}; [...S.counters, ...S.csessions, ...S.tsessions].forEach(o => o._dirty = true); persist();
+  user = data.user; renderSettings(); await sync(); msg('Vos données sont synchronisées.');
+}
+$('#sIn').onclick = () => auth('in'); $('#sUp').onclick = () => auth('up');
+$('#sNow').onclick = async () => { msg(''); await sync(); if (!$('#sMsg').textContent) msg('Synchronisation terminée.'); };
+$('#sOut').onclick = async () => { if (sb) await sb.auth.signOut(); user = null; setSync('Non connecté'); renderSettings(); msg('Déconnecté. Les données restent sur cet appareil.'); };
+
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#iBtn').hidden = false; });
+$('#iBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('#iBtn').hidden = true; };
+addEventListener('appinstalled', () => { $('#iTxt').textContent = 'Ohka est installée sur cet appareil.'; $('#iBtn').hidden = true; });
+
+$('#bExp').onclick = () => {
+  const data = {app: 'Ohka', version: 1, exported_at: new Date().toISOString(), counters: S.counters, csessions: S.csessions, tsessions: S.tsessions};
+  download(new Blob([JSON.stringify(data, null, 1)], {type: 'application/json'}), 'Ohka sauvegarde ' + dayKey(Date.now()) + '.json');
+};
+$('#bImp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'Ohka') throw new Error('fichier non reconnu');
+    let n = 0;
+    for (const k of ['counters', 'csessions', 'tsessions']) for (const o of d[k] || []) {
+      const ex = S[k].find(x => x.id === o.id);
+      if (!ex) { S[k].push({...o, _dirty: true}); n++; } else if (o.updated_at > ex.updated_at) { Object.assign(ex, o, {_dirty: true}); n++; }
+    }
+    save(); toast(`Sauvegarde importée : ${n} élément${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} ou mis à jour`);
+  } catch (err) { toast('Import impossible : ' + err.message); }
+};
+
+/* ---------- Démarrage ---------- */
+purge(); persist();
+addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); scheduleSync(500); } else keepAwake(false); });
+route();
+addEventListener('load', () => {
+  initSb(); if (sb) scheduleSync(300);
+  try { if ('serviceWorker' in navigator && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+});
+}
+</script>
+</body>
+</html>
