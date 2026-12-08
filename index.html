@@ -332,7 +332,7 @@ const nf = n => new Intl.NumberFormat(fr, {maximumFractionDigits:1}).format(n);
 const KEY = 'ohka.v1';
 function defaults() {
   return {
-    counters: [{id: uid(), label: 'Prière', goal: 33, count: 0, started_at: null, updated_at: Date.now(), deleted: false, _dirty: true}],
+    counters: [{id: uid(), label: 'Compteur 1', goal: 0, count: 0, started_at: null, updated_at: Date.now(), deleted: false, _dirty: true}],
     csessions: [], tsessions: [],
     settings: {retention: 365, sbUrl: '', sbKey: '', pulls: {}},
     chrono: {label: '', running: false, startTs: 0, acc: 0, laps: [], lapBase: 0, started_at: null},
@@ -344,6 +344,8 @@ try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.counters) S = defaults();
 S.settings = Object.assign(defaults().settings, S.settings || {});
 S.chrono = Object.assign(defaults().chrono, S.chrono || {});
+{ const ex = S.counters.length === 1 && S.counters[0];
+  if (ex && ex.label === 'Prière' && !ex.count && !S.csessions.some(x => x.counter_id === ex.id)) { ex.label = 'Compteur 1'; ex.goal = 0; touch(ex); } }
 const CFG = window.OHKA_CONFIG || {};
 if (!S.settings.sbUrl && CFG.supabaseUrl) { S.settings.sbUrl = CFG.supabaseUrl; S.settings.sbKey = CFG.supabaseKey || ''; }
 let saveWarned = false;
@@ -554,7 +556,7 @@ async function cReset() {
 }
 function cForm(c) {
   modal(`<h3>${c ? 'Modifier le compteur' : 'Nouveau compteur'}</h3>
-    <label class="f">Libellé<input type="text" id="fL" maxlength="60" value="${esc(c ? c.label : '')}" placeholder="ex. Istighfar, Chapelet"></label>
+    <label class="f">Libellé<input type="text" id="fL" maxlength="60" value="${esc(c ? c.label : '')}" placeholder="ex. Pompes, Pages lues, Verres d'eau"></label>
     <label class="f">Objectif (0 = aucun)<input type="number" id="fG" min="0" step="1" inputmode="numeric" value="${c ? c.goal : 33}"></label>
     <div class="row">${c ? '<button class="btn danger" id="fDel" style="margin-right:auto">Supprimer</button>' : ''}<button class="btn" id="fCancel">Annuler</button><button class="btn pri" id="fOk">Enregistrer</button></div>`,
   (b, close) => {

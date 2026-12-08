@@ -1,7 +1,7 @@
 {
   "name": "Ohka",
   "short_name": "Ohka",
-  "description": "Horloge, chronomètre avec tours et compteurs de prières.",
+  "description": "Horloge, chronomètre avec tours et compteurs.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

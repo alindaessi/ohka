@@ -1,6 +1,6 @@
 # Ohka
 
-Horloge, chronomètre avec tours et compteurs de prières, avec historique, rapports (PDF, Excel, Word) et synchronisation entre appareils via Supabase.
+Horloge, chronomètre avec tours et compteurs, avec historique, rapports (PDF, Excel, Word) et synchronisation entre appareils via Supabase.
 
 Application web installable (PWA) : Windows 11 (Edge ou Chrome) et Android (Chrome). Elle fonctionne hors connexion.
 
